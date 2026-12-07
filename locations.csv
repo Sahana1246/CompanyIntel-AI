@@ -1,0 +1,8 @@
+City,Country,Region,lat,lon,Type,Source
+Redmond,United States,North America,47.674,-122.1215,Headquarters,https://www.microsoft.com/en-us/about/office-locations
+Bengaluru,India,Asia,12.9716,77.5946,Development Center,https://www.microsoft.com/en-in/msidc
+Hyderabad,India,Asia,17.385,78.4867,Development Center,https://www.microsoft.com/en-in/msidc
+Noida,India,Asia,28.5355,77.391,Development Center,https://www.microsoft.com/en-in/msidc
+London,United Kingdom,Europe,51.5072,-0.1276,Office,https://www.microsoft.com/en-us/hub/locations
+Singapore,Singapore,Asia,1.3521,103.8198,Office,https://www.microsoft.com/en-us/hub/locations
+Tokyo,Japan,Asia,35.6762,139.6503,Office,https://www.microsoft.com/en-us/hub/locations

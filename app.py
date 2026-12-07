@@ -10,21 +10,93 @@ st.set_page_config(
     layout="wide"
 )
 
+
 st.markdown("""
 <style>
+
 .stApp {
-    background-color: #0b1120;
+    background: #080f1e;
     color: #f1f5f9;
 }
+
+[data-testid="stHeader"] {
+    background: #080f1e;
+}
+
 [data-testid="stSidebar"] {
-    background-color: #111827;
+    background: linear-gradient(
+        180deg, #111c30, #080f1e
+    );
+    border-right: 1px solid #26354d;
 }
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 2rem;
+    max-width: 1500px;
+}
+
+h1 {
+    color: #f8fafc !important;
+    font-weight: 800 !important;
+    letter-spacing: -1px;
+}
+
+h2 {
+    color: #38bdf8 !important;
+    font-weight: 700 !important;
+}
+
+h3 {
+    color: #e2e8f0 !important;
+}
+
 [data-testid="stMetric"] {
-    background: #1e293b;
-    padding: 20px;
-    border-radius: 12px;
+    background: linear-gradient(
+        135deg, #17263d, #101b2d
+    );
     border: 1px solid #334155;
+    border-left: 4px solid #38bdf8;
+    border-radius: 14px;
+    padding: 18px;
+    box-shadow: 0 5px 15px #00000030;
 }
+
+[data-testid="stMetricValue"] {
+    color: #f8fafc;
+    font-weight: 700;
+    font-size: 30px;
+}
+
+[data-testid="stMetricLabel"] {
+    color: #94a3b8;
+}
+
+.stButton > button,
+.stDownloadButton > button,
+.stLinkButton > a {
+    border-radius: 9px;
+    border: 1px solid #38bdf8;
+    font-weight: 600;
+}
+
+.stButton > button[kind="primary"] {
+    background: #0284c7;
+    color: white;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 12px;
+}
+
+[data-testid="stSidebar"] label {
+    font-size: 15px;
+}
+
+[data-testid="stDataFrame"] {
+    border-radius: 12px;
+}
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -38,7 +110,12 @@ page = st.sidebar.radio("Navigation", [
     "Leadership Intelligence",
     "Business Network",
     "Analytics",
-    "Data and Automation"
+    "Data and Automation",
+    "Data Quality Center",
+    "AI Assistant",
+    "Financial Analytics",
+    "Location Intelligence",
+    "Database Explorer"
 ])
 
 @st.cache_data(ttl=3600)
@@ -52,33 +129,74 @@ def load_data():
             "Name", "Designation", "Profile", "Source"
         ])
 
-df = load_data()
+from database import create_database, get_leadership
+
+try:
+    create_database()
+    df = get_leadership()
+except Exception:
+    df = load_data()
+
 
 def classify_role(role):
     role = str(role).lower()
+
     categories = {
-        "Executive Management": ["executive officer", "chair"],
-        "Finance": ["financial"],
-        "Technology": ["technology", "engineering"],
+        "Founders": ["founder", "co-founder"],
+        "Finance": ["financial", "finance", "cfo"],
+        "Technology": ["technology", "engineering", "cto"],
         "Human Resources": ["people", "human resources"],
-        "Marketing": ["marketing"],
-        "Legal": ["legal"]
+        "Marketing": ["marketing", "cmo"],
+        "Legal": ["legal", "counsel"],
+        "Board of Directors": ["board member", "director"],
+        "Operations": ["operating", "coo"],
+        "Executive Management": [
+            "executive officer", "ceo",
+            "chair", "president"
+        ]
     }
+
+    for category, keywords in categories.items():
+        if any(k in role for k in keywords):
+            return category
+
+    return "Other Leadership"
     for category, keywords in categories.items():
         if any(k in role for k in keywords):
             return category
     return "Other Leadership"
 
-df["Category"] = df["Designation"].apply(classify_role)
+from verification import verify_leadership
 
-st.title("Microsoft | Company Intelligence")
+df = verify_leadership(df)
+
+df["Category"] = df["Designation"].apply(classify_role)
+st.markdown("""
+<div style="
+    background: linear-gradient(120deg, #102d4c, #15213b);
+    padding: 28px;
+    border-radius: 16px;
+    border: 1px solid #334155;
+    margin-bottom: 20px;
+">
+    <p style="color:#38bdf8; letter-spacing:3px;">
+        CORPORATE INTELLIGENCE PLATFORM
+    </p>
+    <h1 style="margin:0;">
+        Microsoft Intelligence
+    </h1>
+    <p style="color:#94a3b8; margin-top:10px;">
+        Research · Automation · Analytics · AI
+    </p>
+</div>
+""", unsafe_allow_html=True)
 st.caption("Corporate Research • Automation • Analytics")
 
 a, b, c, d = st.columns(4)
 a.metric("Founded", "1975")
 b.metric("Headquarters", "Redmond")
-c.metric("Collected Leaders", len(df))
-d.metric("Industry", "Technology")
+c.metric("Leadership Records", len(df))
+d.metric("Industry", "IT & Cloud")
 
 if page == "Company Overview":
     st.header("Company Profile")
@@ -143,38 +261,89 @@ elif page == "Leadership Intelligence":
     if filtered.empty:
         st.warning("No matching records. Try refreshing the data.")
 
-    for _, person in filtered.iterrows():
-        with st.container(border=True):
-            st.subheader(person["Name"])
-            st.write(person["Designation"])
-            st.caption(person["Category"])
-            st.write(person.get("Summary", "Not available"))
-            st.link_button("View Official Profile", person["Profile"])
+    
+    st.caption(f"Showing {len(filtered)} leadership records")
+
+    cols = st.columns(2)
+
+    for i, (_, person) in enumerate(filtered.iterrows()):
+
+        with cols[i % 2]:
+
+            with st.container(border=True):
+
+                st.subheader(person["Name"])
+                st.write(f'**{person["Designation"]}**')
+                st.caption(person["Category"])
+
+                st.write(
+                    person.get("Summary", "Not available")
+                )
+
+                st.caption(
+                    person.get("Collection Method", "")
+                )
+
+                if person.get("Verification") == "Official source matched":
+                    st.success("Official source matched")
+                else:
+                    st.caption("Independent verification pending")
+
+                st.link_button(
+                    "View Source Profile",
+                    person["Profile"]
+                )
 
 elif page == "Business Network":
-    st.header("Company Network")
 
-    network = pd.DataFrame({
-        "Organization": [
-            "LinkedIn", "GitHub",
-            "Mojang Studios", "Activision Blizzard"
-        ],
-        "Relationship": [
-            "Acquired company", "Acquired company",
-            "Acquired company", "Acquired company"
-        ],
-        "Business": [
-            "Professional Networking",
-            "Software Development",
-            "Gaming", "Gaming"
+    from company_data import get_company_network
+    from network_graph import create_network
+
+    st.header("Corporate Network Intelligence")
+    st.caption("Documented Microsoft acquisitions")
+
+    network = get_company_network()
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric("Selected Acquisitions", len(network))
+    c2.metric("Industries", network["Industry"].nunique())
+    c3.metric("Gaming Companies",
+              int((network["Industry"] == "Gaming").sum()))
+
+    industries = st.multiselect(
+        "Filter by industry",
+        network["Industry"].unique()
+    )
+
+    if industries:
+        network = network[
+            network["Industry"].isin(industries)
         ]
-    })
 
+    st.subheader("Corporate Relationship Graph")
+
+    st.plotly_chart(
+        create_network(network),
+        use_container_width=True
+    )
+
+    st.subheader("Industry Distribution")
+    st.bar_chart(network["Industry"].value_counts())
+
+    st.subheader("Acquisition Dataset")
     st.dataframe(network, use_container_width=True)
-    st.bar_chart(network["Business"].value_counts())
+
+    st.download_button(
+        "Download Network Dataset",
+        network.to_csv(index=False),
+        "company_network.csv",
+        "text/csv"
+    )
+
     st.link_button(
-        "Microsoft Investor Relations",
-        "https://www.microsoft.com/en-us/investor"
+        "Official Acquisition History",
+        "https://www.microsoft.com/en-us/investor/acquisition-history"
     )
 
 elif page == "Analytics":
@@ -242,6 +411,371 @@ elif page == "Data and Automation":
 
     st.link_button("Original Data Source", SOURCE)
 
+elif page == "Data Quality Center":
+    from data_quality import analyze_quality, column_quality
+
+    st.header("Data Quality & Validation")
+    st.caption("Dataset completeness and integrity monitoring")
+
+    quality = analyze_quality(df)
+
+    c1, c2, c3 = st.columns(3)
+
+    c1.metric(
+        "Total Records",
+        quality["Total Records"]
+    )
+
+    c2.metric(
+        "Unique People",
+        quality["Unique People"]
+    )
+
+    c3.metric(
+        "Completeness",
+        f'{quality["Completeness (%)"]}%'
+    )
+
+    c4, c5 = st.columns(2)
+
+    c4.metric(
+        "Duplicate Records",
+        quality["Duplicate Records"]
+    )
+
+    c5.metric(
+        "Missing Values",
+        quality["Missing Values"]
+    )
+
+    report = column_quality(df)
+
+    st.subheader("Column Quality Report")
+    st.dataframe(report, use_container_width=True)
+
+    st.subheader("Data Completeness Analysis")
+
+    st.bar_chart(
+        report.set_index("Column")["Completeness (%)"]
+    )
+
+    st.download_button(
+        "Download Quality Report",
+        report.to_csv(index=False),
+        "data_quality_report.csv",
+        "text/csv"
+    )
+
+
+    st.info(
+        "Data completeness does not guarantee factual accuracy."
+    )
+
+elif page == "AI Assistant":
+    from ai_engine import ask_question, generate_summary
+
+    st.header("AI Intelligence Assistant")
+    st.caption("NLP-powered corporate intelligence")
+
+    st.subheader("Automated Dataset Summary")
+    st.info(generate_summary(df))
+
+    st.subheader("Ask about Microsoft")
+
+    question = st.text_input(
+        "Enter your question",
+        placeholder="Who is the CEO of Microsoft?"
+    )
+
+    if st.button("Find Answer", type="primary"):
+        results = ask_question(question, df)
+
+        if isinstance(results, list) and results:
+            for result in results:
+                with st.container(border=True):
+                    st.write(result["Answer"])
+                    st.caption(
+                        f'Relevance: {result["Relevance"]}'
+                    )
+                    st.link_button(
+                        "View Source",
+                        result["Source"]
+                    )
+        else:
+            st.warning("No matching information found.")
+
+    st.divider()
+    st.subheader("AI Technology")
+
+    st.write("""
+    - Natural Language Processing (NLP)
+    - TF-IDF vectorization
+    - Cosine similarity
+    - Information retrieval
+    - Automated dataset summaries
+    """)
+
+    st.caption(
+        "Answers are retrieved from collected data, "
+        "not generated by an external LLM."
+    )
+
+elif page == "Financial Analytics":
+    from financials import get_financial_data
+
+    st.header("Financial Intelligence")
+    st.caption("Microsoft annual financial performance")
+
+    financial = get_financial_data()
+    latest = financial.iloc[-1]
+
+    c1, c2, c3, c4 = st.columns(4)
+
+    c1.metric(
+        "Annual Revenue",
+        f'${latest["Revenue"]}B',
+        f'{latest["Revenue Growth (%)"]}%'
+    )
+
+    c2.metric(
+        "Net Income",
+        f'${latest["Net Income"]}B'
+    )
+
+    c3.metric(
+        "Operating Income",
+        f'${latest["Operating Income"]}B'
+    )
+
+    c4.metric(
+        "Profit Margin",
+        f'{latest["Profit Margin (%)"]}%'
+    )
+
+    st.subheader("Financial Year Filter")
+
+    years = st.slider(
+        "Select year range",
+        2023, 2026, (2023, 2026)
+    )
+
+    filtered = financial[
+        financial["Year"].between(years[0], years[1])
+    ]
+
+    st.subheader("Revenue and Profit Trends")
+
+    st.line_chart(
+        filtered.set_index("Year")[
+            ["Revenue", "Net Income", "Operating Income"]
+        ]
+    )
+
+    col1, col2 = st.columns(2)
+
+    with col1:
+        st.subheader("Annual Revenue Growth (%)")
+
+        st.bar_chart(
+            filtered.set_index("Year")[
+                "Revenue Growth (%)"
+            ].dropna()
+        )
+
+    with col2:
+        st.subheader("Profitability Analysis (%)")
+
+        st.line_chart(
+            filtered.set_index("Year")[
+                ["Profit Margin (%)", "Operating Margin (%)"]
+            ]
+        )
+
+    st.subheader("Key Financial Insights")
+
+    growth = (
+        financial.iloc[-1]["Revenue"] /
+        financial.iloc[0]["Revenue"] - 1
+    ) * 100
+
+    st.info(
+        f"Microsoft's annual revenue increased "
+        f"by {growth:.2f}% between FY2023 and FY2026."
+    )
+
+    st.subheader("Financial Dataset")
+    st.dataframe(filtered, use_container_width=True)
+
+    st.download_button(
+        "Download Financial Dataset",
+        financial.to_csv(index=False),
+        "financials.csv",
+        "text/csv"
+    )
+
+    st.subheader("Official Data Sources")
+
+    st.link_button(
+        "Microsoft 2025 Annual Report",
+        "https://www.microsoft.com/investor/reports/ar25/"
+    )
+
+    st.link_button(
+        "Microsoft 2026 Annual Report",
+        "https://www.microsoft.com/investor/reports/ar26/"
+    )
+elif page == "Business Network":
+    st.caption(
+        "All financial figures are rounded USD billions. "
+        "Fiscal years end on June 30."
+    )
+
+
+elif page == "Location Intelligence":
+
+    from company_data import get_locations
+
+    st.header("Global Location Intelligence")
+    st.caption("Selected Microsoft operating locations")
+
+    locations = get_locations()
+
+    a, b, c = st.columns(3)
+
+    a.metric("Listed Cities", len(locations))
+    b.metric("Countries", locations["Country"].nunique())
+    c.metric("Regions", locations["Region"].nunique())
+
+    region = st.selectbox(
+        "Filter by region",
+        ["All"] + locations["Region"].unique().tolist()
+    )
+
+    if region != "All":
+        locations = locations[
+            locations["Region"] == region
+        ]
+
+    st.subheader("Geographical Presence")
+
+    
+    import plotly.express as px
+
+    fig = px.scatter_geo(
+        locations,
+        lat="lat",
+        lon="lon",
+        hover_name="City",
+        hover_data=["Country", "Type"],
+        color="Region",
+        projection="natural earth"
+    )
+
+    fig.update_traces(marker=dict(size=12))
+
+    fig.update_layout(
+        template="plotly_dark",
+        height=500,
+        paper_bgcolor="#0b1120",
+        geo=dict(
+            bgcolor="#0b1120",
+            showland=True,
+            landcolor="#334155",
+            showocean=True,
+            oceancolor="#0f172a"
+        ),
+        margin=dict(l=0, r=0, t=0, b=0)
+    )
+
+    st.plotly_chart(fig, width="stretch")
+
+
+    st.subheader("Location Distribution")
+
+    st.bar_chart(
+        locations["Country"].value_counts()
+    )
+
+    st.subheader("Location Dataset")
+
+    st.dataframe(locations, use_container_width=True)
+
+    st.download_button(
+        "Download Location Dataset",
+        locations.to_csv(index=False),
+        "locations.csv",
+        "text/csv"
+    )
+
+    st.link_button(
+        "Microsoft Official Locations",
+        "https://www.microsoft.com/en-us/about/office-locations"
+    )
+
+    st.caption(
+        "Selected locations only. Coordinates represent "
+        "approximate city centers, not exact office addresses."
+    )
+
+elif page == "Database Explorer":
+
+    import sqlite3
+    from database import create_database, database_stats, DB_NAME
+
+    st.header("Database Intelligence")
+    st.caption("SQLite relational data storage")
+
+    create_database()
+
+    stats = database_stats()
+
+    a, b = st.columns(2)
+
+    a.metric("Database Tables", len(stats))
+    b.metric("Total Stored Rows", int(stats["Records"].sum()))
+
+    st.subheader("Database Overview")
+
+    st.dataframe(stats, width="stretch")
+
+    st.bar_chart(
+        stats.set_index("Table")["Records"]
+    )
+
+    st.subheader("Explore SQL Tables")
+
+    table = st.selectbox(
+        "Select a database table",
+        stats["Table"].tolist()
+    )
+
+    with sqlite3.connect(DB_NAME) as conn:
+
+        result = pd.read_sql_query(
+            f'SELECT * FROM "{table}"',
+            conn
+        )
+
+    st.code(
+        f'SELECT * FROM "{table}";',
+        language="sql"
+    )
+
+    st.dataframe(result, width="stretch")
+
+    st.download_button(
+        "Export Selected Table",
+        result.to_csv(index=False),
+        f"{table}.csv",
+        "text/csv"
+    )
+
+    st.download_button(
+        "Download SQLite Database",
+        DB_NAME.read_bytes(),
+        "companyintel.db",
+        "application/octet-stream"
+    )
 st.sidebar.divider()
 st.sidebar.caption("Developed by Sahana")
 st.sidebar.caption("Stage-X Space Technical Assessment")
