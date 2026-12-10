@@ -115,7 +115,8 @@ page = st.sidebar.radio("Navigation", [
     "AI Assistant",
     "Financial Analytics",
     "Location Intelligence",
-    "Database Explorer"
+    "Database Explorer",
+    "Employee Hierarchy"
 ])
 
 @st.cache_data(ttl=3600)
@@ -293,6 +294,39 @@ elif page == "Leadership Intelligence":
                     "View Source Profile",
                     person["Profile"]
                 )
+                linkedin_profiles = {
+                    "Satya Nadella":
+                        "https://www.linkedin.com/in/satyanadella",
+
+                    "Bill Gates":
+                        "https://www.linkedin.com/in/williamhgates",
+
+                    "Brad Smith":
+                        "https://www.linkedin.com/in/bradsmi",
+
+                    "Penny Pritzker":
+                        "https://www.linkedin.com/in/penny-pritzker",
+
+                    "Teri List":
+                        "https://www.linkedin.com/in/teri-list-16986510",
+
+                    "Sandi Peterson":
+                        "https://www.linkedin.com/in/sandra-peterson"
+                }
+
+                linkedin_url = linkedin_profiles.get(
+                    person["Name"], ""
+                )
+
+                if linkedin_url:
+                    st.link_button(
+                        "View LinkedIn Profile",
+                        linkedin_url
+                    )
+                else:
+                    st.caption(
+                        "LinkedIn profile not verified"
+                    )
 
 elif page == "Business Network":
 
@@ -332,7 +366,7 @@ elif page == "Business Network":
     st.bar_chart(network["Industry"].value_counts())
 
     st.subheader("Acquisition Dataset")
-    st.dataframe(network, use_container_width=True)
+    st.dataframe(network, width="stretch")
 
     st.download_button(
         "Download Network Dataset",
@@ -776,6 +810,200 @@ elif page == "Database Explorer":
         "companyintel.db",
         "application/octet-stream"
     )
+elif page == "Employee Hierarchy":
+
+    st.header("Microsoft Employee Hierarchy")
+
+    st.caption(
+        "Publicly available professional profiles "
+        "organized by role category."
+    )
+
+    employees = [
+        ("Chairman", "Satya Nadella",
+         "Chairman",
+         "https://www.linkedin.com/in/satyanadella"),
+
+        ("CEO", "Satya Nadella",
+         "Chief Executive Officer",
+         "https://www.linkedin.com/in/satyanadella"),
+
+                ("Directors", "Penny Pritzker",
+         "Board Director",
+         "https://www.linkedin.com/in/penny-pritzker"),
+
+        ("Directors", "Teri List",
+         "Board Director",
+         "https://www.linkedin.com/in/teri-list-16986510"),
+
+        ("Directors", "Sandi Peterson",
+         "Lead Independent Director",
+         "https://www.linkedin.com/in/sandra-peterson"),
+
+        ("Directors", "Carmine Di Sibio",
+         "Board Director",
+         "https://www.linkedin.com/in/carminedisibio"),
+
+        ("Stakeholders", "Vanguard",
+         "Institutional Shareholder",
+         "https://www.linkedin.com/company/vanguard"),
+
+        ("Stakeholders", "BlackRock",
+         "Institutional Shareholder",
+         "https://www.linkedin.com/company/blackrock"),
+         
+        ("Project Manager", "Shubhangi Pandey",
+         "Project Manager",
+         "https://in.linkedin.com/in/shubhangi-pandey-649a5112b"),
+
+        ("Project Manager", "Priyanka Paul",
+         "Project Manager",
+         "https://in.linkedin.com/in/priyanka-paul-4ba9aaaa"),
+
+        ("Manager", "Vinay Kumar",
+         "Principal Software Engineering Manager",
+         "https://www.linkedin.com/in/vinay-kumar-7093ab5"),
+
+        ("Manager", "Mahendra Patel",
+         "Principal Software Engineering Manager",
+         "https://www.linkedin.com/in/mahendra-patel"),
+
+        ("Manager", "Sasikumar V I",
+         "Engineering Manager",
+         "https://www.linkedin.com/in/sasikumarvi"),
+
+        ("TL", "Harshal Nayak",
+         "Technical Lead",
+         "https://in.linkedin.com/in/harshalnayak"),
+
+        ("TL", "Vlad Zarytovskii",
+         "Principal Software Engineering Lead",
+         "https://cz.linkedin.com/in/vzaritovsky"),
+
+        ("TL", "Mary Kate Comer",
+         "Principal Software Engineering Lead",
+         "https://uk.linkedin.com/in/mary-kate-comer"),
+
+        ("Senior employees", "Mathangi Srinivasan",
+         "Senior Software Engineer",
+         "https://in.linkedin.com/in/mathangi-srinivasan"),
+
+        ("Senior employees", "Steph Burg",
+         "Senior Software Engineer",
+         "https://www.linkedin.com/in/stephburg"),
+
+        ("Junior employees", "Piyush G.",
+         "Software Engineer",
+         "https://in.linkedin.com/in/piyush644"),
+
+        ("Junior employees", "Dheeraj Kumar",
+         "Software Engineer",
+         "https://in.linkedin.com/in/dheeraj-kumar-598b39202")
+    ]
+
+    hierarchy_df = pd.DataFrame(
+        employees,
+        columns=[
+            "Level",
+            "Employee Name",
+            "Designation",
+            "LinkedIn"
+        ]
+    )
+
+    levels = [
+        "Chairman",
+        "CEO",
+        "Directors",
+        "Stakeholders",
+        "Project Manager",
+        "Manager",
+        "TL",
+        "Senior employees",
+        "Junior employees"
+    ]
+
+    col1, col2, col3 = st.columns(3)
+
+    col1.metric("Hierarchy Levels", len(levels))
+
+    col2.metric(
+        "Unique Entries",
+        hierarchy_df["Employee Name"].nunique()
+    )
+
+    col3.metric(
+        "LinkedIn Links",
+        hierarchy_df["LinkedIn"].ne("").sum()
+    )
+
+    st.warning(
+        "This is a role-based classification, "
+        "not Microsoft's official reporting hierarchy. "
+        "Stakeholders include institutional shareholders. "
+        "Employee roles and LinkedIn profiles require "
+        "current verification. Junior classifications "
+        "are provisional."
+    )
+
+    search = st.text_input(
+        "Search by name or designation"
+    )
+
+    for index, level in enumerate(levels):
+
+        level_df = hierarchy_df[
+            hierarchy_df["Level"] == level
+        ]
+
+        if search:
+
+            level_df = level_df[
+                level_df["Employee Name"].str.contains(
+                    search,
+                    case=False,
+                    regex=False
+                )
+                |
+                level_df["Designation"].str.contains(
+                    search,
+                    case=False,
+                    regex=False
+                )
+            ]
+
+        with st.expander(
+            f"{index + 1}. {level} ({len(level_df)})",
+            expanded=True
+        ):
+
+            st.dataframe(
+                level_df[
+                    [
+                        "Employee Name",
+                        "Designation",
+                        "LinkedIn"
+                    ]
+                ],
+                column_config={
+                    "LinkedIn": st.column_config.LinkColumn(
+                        "LinkedIn Profile",
+                        display_text="View Profile"
+                    )
+                },
+                hide_index=True,
+                use_container_width=True
+            )
+
+        if index < len(levels) - 1:
+            st.markdown("⬇️")
+
+    st.download_button(
+        label="Download Employee Hierarchy",
+        data=hierarchy_df.to_csv(index=False),
+        file_name="microsoft_employee_hierarchy.csv",
+        mime="text/csv"
+    )    
 st.sidebar.divider()
 st.sidebar.caption("Developed by Sahana")
 st.sidebar.caption("Stage-X Space Technical Assessment")
